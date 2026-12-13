@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Every spectral point on two-leg tensors equals rank: Lean proof</title>
+<style>
+ body{font-family:Georgia,"Times New Roman",serif;max-width:40rem;margin:4rem auto;padding:0 1.25rem;line-height:1.6;color:#222;background:#fdfdfb}
+ h1{font-weight:normal;font-size:1.6rem;margin-bottom:.25rem}
+ h2{font-weight:normal;font-size:1.2rem;margin-top:2rem}
+ .role{color:#555;margin-top:0}
+ a{color:#1a4f8b}
+ code,pre{font-family:Menlo,Consolas,monospace;font-size:.9rem}
+ pre{background:#f3f3ef;padding:.75rem 1rem;overflow-x:auto}
+</style>
+</head>
+<body>
+<h1>Every spectral point on two-leg tensors equals rank</h1>
+<p class="role">Arnoldo Miranda, with Claude assisting. 13 December 2026.</p>
+
+<p><a href="RankLemma.lean" download>Download RankLemma.lean</a> (the complete Lean 4 / Mathlib proof).</p>
+
+<h2>The result</h2>
+<p>Let K be a field. Call F a spectral point on two-leg tensors (matrices over K, of all sizes) if:</p>
+<ol>
+<li>F(N) &le; F(M) whenever N = AMB for some matrices A and B (monotone under restriction);</li>
+<li>F of a block-diagonal sum is the sum of the values (additive on direct sums);</li>
+<li>F of a Kronecker product is the product of the values (multiplicative on tensor products);</li>
+<li>F of the 1 by 1 matrix 1 is 1.</li>
+</ol>
+<p>Then F(M) = rank M for every matrix M. Property 3 is not used.</p>
+<p>This is Strassen's definition of a spectral point, as stated in OpenAI, <em>Euclidean geometry in the asymptotic spectrum of tensors</em> (24 November 2026), Section 2.1, restricted to two legs.</p>
+<p>Consequently the identity I<sub>2</sub> and the swap matrix P = [[0,1],[1,0]], both of rank 2, take the value 2 at every spectral point, while det(I &minus; X I<sub>2</sub>) = (1 &minus; X)<sup>2</sup> and det(I &minus; XP) = 1 &minus; X<sup>2</sup>.</p>
+
+<h2>What Lean checked</h2>
+<p>The file checks with no errors and no warnings. Lean reports:</p>
+<pre>'SpectralPoint2.eq_rank' depends on axioms: [propext, Classical.choice, Quot.sound]</pre>
+<p>These are Lean's three standard axioms; the absence of <code>sorryAx</code> means no step was left unproved.</p>
+<p>Checked on 13 December 2026 with Lean <code>leanprover/lean4:v4.36.0</code> and Mathlib commit <code>fc4f59e577feb1a4956671bc04ac18aaaf8cd842</code> (tag <code>v4.36.0</code>).</p>
+
+<h2>How to compile it yourself</h2>
+<p>With Lean installed through <code>elan</code> (see <a href="https://lean-lang.org">lean-lang.org</a>), in a terminal:</p>
+<pre>lake new rankdemo math
+cd rankdemo
+lake exe cache get
+# put RankLemma.lean in the rankdemo folder, then:
+lake env lean RankLemma.lean</pre>
+<p>The expected output is the single <code>depends on axioms</code> line above. A later Mathlib may rename library lemmas; to reproduce exactly, use the versions listed above.</p>
+
+<h2>What the check does and does not cover</h2>
+<ul>
+<li>It covers the theorem <code>SpectralPoint2.eq_rank</code> for the definitions in the file (<code>Tensor2</code>, <code>Tensor2.Restricts</code>, <code>Tensor2.dsum</code>, <code>Tensor2.kron</code>, <code>SpectralPoint2</code>).</li>
+<li>Whether those definitions faithfully express Strassen's spectral points on two-leg tensors is a judgment made by reading them against the definition above; Lean cannot check that.</li>
+<li>The two determinants above were checked by computer algebra (sympy), not in Lean.</li>
+</ul>
+
+<p><a href="/">arnoldomiranda.org</a></p>
+</body>
+</html>
