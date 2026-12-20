@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Reading specifications | Arnoldo Miranda</title>
+<style>body{font-family:Georgia,"Times New Roman",serif;max-width:44rem;margin:3rem auto;padding:0 1.25rem;line-height:1.6;color:#222;background:#fdfdfb}
+h1{font-weight:normal;font-size:1.9rem;margin-bottom:.25rem}h2{font-weight:normal;font-size:1.35rem;margin-top:2.2rem;border-bottom:1px solid #ddd;padding-bottom:.2rem}
+a{color:#1a4f8b}table{border-collapse:collapse;margin:1rem 0;font-size:.92rem}th,td{border:1px solid #ccc;padding:.35rem .55rem;vertical-align:top;text-align:left}th{background:#f2efe8}
+code{font-size:.88em;background:#f2f0ea;padding:0 .2em}img{max-width:100%;display:block;margin:1.2rem auto}blockquote{margin:1rem 0;padding:.2rem 1rem;border-left:3px solid #ccc;color:#333}
+pre{background:#f2f0ea;padding:.7rem .9rem;overflow-x:auto;font-size:.85rem;line-height:1.45}pre code{background:none;padding:0}
+nav{font-size:.9rem;margin-bottom:2rem;color:#555}footer{margin-top:3rem;font-size:.85rem;color:#666;border-top:1px solid #ddd;padding-top:.6rem}</style>
+</head>
+<body>
+<nav><a href="./">Notes for Galilei Labs</a> · <a href="rocq4all.html">Rebuilding Rocq4All</a> · <a href="fv-example.html">Reproducing fv-example</a> · <a href="merge-sort.html">Merge sort</a></nav>
+<h1>Reading specifications</h1>
+<p><strong>In brief.</strong></p>
+<ul>
+<li>In Galilei's pipeline, a machine checks that the program meets its specification, so what's left for a person is whether the specification says the right thing.</li>
+<li>I read seven of Galilei's public Kattis specifications against the original problems. The correctness parts are faithful.</li>
+<li>The time requirements, as written, do not force the fast algorithm: any program whose cost is bounded by a function of its input sizes meets them. Galilei's own proved constants, written into the specifications, would fix this for four of the seven problems.</li>
+</ul>
+<h2>Where a specification review sits</h2>
+<p><img alt="Galilei's pipeline, as its Kattis article describes it" src="pipeline.svg" /></p>
+<p>Galilei's article on its Kattis work (galilei.com/research/kattis, 20 November 2026) describes the pipeline in the figure. Kattis is an online judge: a site with programming problems, each with hidden tests and a time limit. Galilei specified 100 Kattis problems in Rocq, had an AI agent write each program with its proof, and reports that all of them pass Kattis. Since Rocq checks the proof, the article says that "a reviewer can focus on whether the specification expresses the intended behaviour." That is the question these reviews ask.</p>
+<p><strong>How the reviews were done.</strong> By reading only. Galilei's Kattis files (github.com/galilei-labs/kattis, commit 8c6e879, 1 December 2026) import libraries that are not public, so they cannot be built outside Galilei. Every claim below rests on a named file and line. No code of Galilei's is reproduced here.</p>
+<h2>What a time requirement says</h2>
+<p>For 75 of the 100 problems, the specification also bounds the running time. The time is counted as <em>steps</em> in a cost model stated in the file <code>lib/Cost.v</code>: one step for each function call, each <code>match</code> (case analysis), each unfolding of a recursive function and each primitive operation; building data and proofs costs nothing. The requirement then reads, in the usual "big O" form:</p>
+<blockquote>
+<p>there exist numbers c₁ and c₂ such that, for every input, steps ≤ c₁·f(sizes) + c₂,</p>
+</blockquote>
+<p>where f is the intended growth, for example N·log N. Big O notation means exactly this: the cost grows no faster than f, up to constant factors.</p>
+<h2>Why the requirements do not force the fast algorithm</h2>
+<ol>
+<li><strong>The constants are chosen before the inputs.</strong> That is the meaning of "there exist c₁ and c₂ such that, for every input".</li>
+<li><strong>Every input size is capped.</strong> <code>lib/Cost.v</code> (lines 155 to 161) measures a number by its value and an array or string by its length. All of these are 63-bit machine integers, so every size is below 2<sup>63</sup>, and Rocq's arrays hold at most 4,194,303 elements. Many specifications add the problem's own limits, which make the caps smaller still.</li>
+<li><strong>So a slow program's cost has a largest value.</strong> A program whose cost is at most some function g of the sizes costs at most g(cap, …, cap) on every input. Call that number C.</li>
+<li><strong>Then c₁ = 0 and c₂ = C meet the requirement,</strong> because 0·f(sizes) + C = C. Any other c₁ works with the same c₂, so requiring c₁ to be positive would not help.</li>
+</ol>
+<p>This holds for all 75 time requirements in the repository: 74 of the form above and one (segmentintersection) of the form "steps ≤ c". It says nothing against Galilei's programs, which are fast: Kattis measures them. The gap is in what the formal statement guarantees. Galilei's private pipeline may check more than the public files show; the polymul2 specification mentions a judge that recomputes the cost.</p>
+<p><strong>Two fixes would give the requirements force:</strong></p>
+<ul>
+<li><strong>Constants written into the specification,</strong> for example "steps ≤ 1,000·N·(log₂ N + 1) + 1,000". This is what Kattis's time limit does, stated as a theorem.</li>
+<li><strong>An idealized machine,</strong> with unbounded numbers and arrays, where O(·) has its usual meaning, together with a proof that the machine program agrees with it within machine limits. My merge-sort example works this way: its lists have no size cap.</li>
+</ul>
+<h2>Would Galilei's own constants do it?</h2>
+<p>Each implementation proves its bound with specific constants. If those constants were written into the specification, would a slower method fail at the largest Kattis input? The chart answers this for each problem. For each slow method, it divides Galilei's proved bound by the number of basic operations the slow method performs at the largest Kattis input. The result is how many steps each basic operation could cost and still stay under the bound. Every operation costs at least one step, so a bar left of 1 means the slow method is excluded for certain. A bar near 1 to 10 means it is excluded if its operations cost more steps than that, which is likely; a bar far to the right means it is not excluded.</p>
+<p><img alt="Steps per basic operation at which each slow method would meet Galilei's proved bound" src="break-even.svg" /></p>
+<p>knapsack is not on the chart: brute force needs 2<sup>2000</sup> subsets, so it is excluded by an enormous margin. satisfiability is not on it either, because its requirement deliberately permits exhaustive search.</p>
+<h2>The seven problems</h2>
+<p><strong>polymul2: multiplying two polynomials</strong> (full review). The output must have the right length and give the right value at every integer point; that pins the answer down uniquely, by the fact that a nonzero polynomial has finitely many roots. The intended method is the fast Fourier transform (FFT): it converts both polynomials to their values at special points, multiplies those values pointwise and converts back, in about N·log N operations for N coefficients. The schoolbook method multiplies every pair of coefficients, about N<sup>2</sup>/4 operations. Galilei's implementation splits each 32-bit coefficient into six 6-bit pieces, uses floating-point FFTs, and proves the rounding error stays below 0.2465, so rounding gives the exact integer. Its proved constants (c₁ = 20,000,000, c₂ = 20,000) give a bound of 99,614,720,020,000 steps at the largest input. The schoolbook loop runs 2<sup>34</sup> ≈ 1.72 × 10<sup>10</sup> times, so it meets that bound unless each loop step costs more than about 5,800 steps.</p>
+<p><strong>shortestpath1: shortest paths from one node.</strong> Write V for the number of nodes and E for the number of edges (at most 10,000 and 30,000). <em>Dijkstra's algorithm with a heap</em> (Galilei's) settles nodes in order of distance, using a heap, a structure that returns the smallest entry quickly: about (V + E)·log V operations. <em>Dijkstra with a plain array</em> finds the next node by scanning all V nodes: about V<sup>2</sup> = 10<sup>8</sup> operations. <em>Bellman-Ford</em> relaxes every edge, that is, tests whether going through it shortens a distance, once per round, for up to V − 1 rounds: nearly 3 × 10<sup>8</sup> relaxations. With Galilei's constants (c₁ = 1,300, c₂ = 300) the bound is 832,021,100 steps. Bellman-Ford fails it: a relaxation takes at least 5 steps of the model (three array reads, an addition and a comparison). The array version very likely fails.</p>
+<p><strong>stringmatching: every position where a pattern occurs in a text.</strong> <em>The naive method</em> tries every starting position and compares character by character: about 3.1 × 10<sup>12</sup> comparisons on the worst inputs. <em>Knuth-Morris-Pratt</em> (Galilei's) first builds a table from the pattern that says how far to shift after a mismatch, then reads the text once: about n + m steps. Galilei's bound (c₁ = 2,000) is about 10<sup>10</sup> steps, so the naive method fails it by a factor of about 300. A detail done well: the answer can hold up to 5 million positions, more than one Rocq array can hold, so the specification returns two arrays read as one list.</p>
+<p><strong>knapsack: the most valuable set of items that fits a capacity C.</strong> <em>Brute force</em> tries all 2<sup>n</sup> subsets. <em>Dynamic programming</em> (Galilei's) fills a table of best values for each number of items and each capacity: about n·C steps. The requirement is honest that this grows with the value of C, not with its number of digits. Galilei's bound (c₁ = 1,000) is 4,004,002,000 steps at the largest input; brute force fails it overwhelmingly.</p>
+<p><strong>minspantree: the cheapest set of connections linking every node.</strong> <em>Kruskal's algorithm</em> (Galilei's) sorts the connections by weight and keeps each one that joins two parts not yet linked, tracked with a union-find structure: about E·log E steps. <em>Prim's algorithm with a plain array</em> grows one tree, scanning every node for the cheapest connection each time: about V<sup>2</sup> = 4 × 10<sup>8</sup> steps. Galilei's bound (c₁ = 1,000, c₂ = 500) is 890,029,500, so Prim fails it if each scan step costs more than about 2.2 steps; reading two values and comparing already takes about 3.</p>
+<p><strong>intersectingrectangles: do any two rectangle boundaries touch?</strong> A chip layout is drawn as many rectangles, and finding pairs that touch is a basic step of checking it. <em>Checking every pair</em> takes about 5 × 10<sup>9</sup> pair tests for 100,000 rectangles. <em>A plane sweep</em> (Galilei's, following Cormen, Leiserson, Rivest and Stein, <em>Introduction to Algorithms</em>, section 33.2) moves a line across the plane and checks only neighboring edges, using balanced search trees: about n·log n steps. Galilei's bound (c₁ = 60,000) is about 1.02 × 10<sup>11</sup> steps, so checking every pair stays under it unless a pair test costs more than about 20 steps. Here even Galilei's own constant would not clearly exclude the slow method; a tighter cost proof would be needed.</p>
+<p><strong>satisfiability: can a formula of true/false variables be made true?</strong> SAT solvers are a working tool of chip verification. Galilei's program tries all 2<sup>n</sup> assignments for n ≤ 20, with each clause checked by two bitwise operations. The requirement, O(2<sup>n</sup>·(L + m + 1)) with L the total number of literals (variables or their negations) and m the number of clauses, deliberately permits this exhaustive search, so the finding above hardly matters here: it is an honest specification of a hard problem at small sizes.</p>
+<h2>What this does not say</h2>
+<ul>
+<li>It does not say any program is wrong. Every implementation I read has its final theorems in the form the specification asks for, with no unfinished proof.</li>
+<li>The per-problem estimates count steps by the rule stated in <code>lib/Cost.v</code>. The library that applies the rule is private and might charge some operations differently; that would shift the estimates, not the general argument.</li>
+<li>One correction, made openly: my first polymul2 review blamed the Kattis limits in the specification and proposed a machine-word limit instead. Checking all 75 requirements showed that the sizes are capped even without those limits, so that fix would not have worked. The review was reissued with constants in the specification as the fix.</li>
+</ul>
+<footer>Arnoldo Miranda, 20 December 2026. Written with Claude (Anthropic) as assistant. Not linked from the main site.</footer>
+</body>
+</html>

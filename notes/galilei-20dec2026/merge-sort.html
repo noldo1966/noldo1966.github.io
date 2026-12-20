@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Merge sort | Arnoldo Miranda</title>
+<style>body{font-family:Georgia,"Times New Roman",serif;max-width:44rem;margin:3rem auto;padding:0 1.25rem;line-height:1.6;color:#222;background:#fdfdfb}
+h1{font-weight:normal;font-size:1.9rem;margin-bottom:.25rem}h2{font-weight:normal;font-size:1.35rem;margin-top:2.2rem;border-bottom:1px solid #ddd;padding-bottom:.2rem}
+a{color:#1a4f8b}table{border-collapse:collapse;margin:1rem 0;font-size:.92rem}th,td{border:1px solid #ccc;padding:.35rem .55rem;vertical-align:top;text-align:left}th{background:#f2efe8}
+code{font-size:.88em;background:#f2f0ea;padding:0 .2em}img{max-width:100%;display:block;margin:1.2rem auto}blockquote{margin:1rem 0;padding:.2rem 1rem;border-left:3px solid #ccc;color:#333}
+pre{background:#f2f0ea;padding:.7rem .9rem;overflow-x:auto;font-size:.85rem;line-height:1.45}pre code{background:none;padding:0}
+nav{font-size:.9rem;margin-bottom:2rem;color:#555}footer{margin-top:3rem;font-size:.85rem;color:#666;border-top:1px solid #ddd;padding-top:.6rem}</style>
+</head>
+<body>
+<nav><a href="./">Notes for Galilei Labs</a> · <a href="rocq4all.html">Rebuilding Rocq4All</a> · <a href="fv-example.html">Reproducing fv-example</a> · <a href="specifications.html">Reading specifications</a></nav>
+<h1>A specification of my own: merge sort</h1>
+<p><strong>In brief.</strong></p>
+<ul>
+<li>To learn Galilei's way of working from the inside, I wrote a time requirement in the shape of their Kattis specifications for their own merge sort in fv-example, and proved it in Rocq.</li>
+<li>The result: for every list of n numbers, their merge sort takes at most 25·(n + 1)(⌊log₂ n⌋ + 1) + 8 steps, which is O(n log n).</li>
+<li>Because the lists here have no size cap, this bound has real force: no constant can absorb a quadratic cost.</li>
+</ul>
+<h2>What merge sort does</h2>
+<p>Merge sort splits a list into two halves, sorts each half the same way, and merges the two sorted halves by repeatedly taking the smaller front element. The textbook analysis (Cormen, Leiserson, Rivest and Stein, <em>Introduction to Algorithms</em>, 3rd edition, section 2.3) gives O(n log n) comparisons. Galilei's version, in <code>theories/MergeSort.v</code> of fv-example, sorts lists of natural numbers and already comes with a proof that it sorts correctly.</p>
+<h2>The specification</h2>
+<p>The specification is four short pieces of Rocq in my file <code>MergeSortCost_20Dec2026_v1.v</code> (271 lines; SHA-256 fingerprint <code>567e784fb84a0c9f9a2008b65b944b9a87a9af7f98a8a08cac2bbfc9b93c7ac4</code>). They are shown here in full, each followed by what every part means. The rest of the file, the proofs and the counted twins described below, is available on request: the twins repeat Galilei's functions line by line, and their repository carries no license, so I have not published them.</p>
+<p><strong>How to read Rocq, in brief.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Rocq</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>(* ... *)</code></td>
+<td>a comment, ignored by Rocq</td>
+</tr>
+<tr>
+<td><code>(** ... *)</code></td>
+<td>a documentation comment. Galilei's specifications mark each requirement with a tag <code>[@requirement]</code> inside one; I used the same tag.</td>
+</tr>
+<tr>
+<td><code>Definition name (x y : T) : U := body.</code></td>
+<td>gives a name to something. The parts in parentheses are its inputs and their types; <code>: U</code> is the type of the result; <code>:=</code> means "is defined as"; the period ends it.</td>
+</tr>
+<tr>
+<td><code>Theorem name : statement.</code></td>
+<td>states a claim. Rocq accepts it only after a proof, which follows the statement and ends with <code>Qed</code>.</td>
+</tr>
+<tr>
+<td><code>nat</code></td>
+<td>the type of natural numbers 0, 1, 2, ...</td>
+</tr>
+<tr>
+<td><code>list nat</code></td>
+<td>the type of finite lists of natural numbers, of any length</td>
+</tr>
+<tr>
+<td><code>Prop</code></td>
+<td>the type of propositions: statements that can be proved, as opposed to values that are computed</td>
+</tr>
+<tr>
+<td><code>forall l : list nat, P</code></td>
+<td>for every list l of natural numbers, P holds</td>
+</tr>
+<tr>
+<td><code>exists c1 c2 : nat, P</code></td>
+<td>there are natural numbers c1 and c2 for which P holds</td>
+</tr>
+<tr>
+<td><code>/\</code></td>
+<td>"and"</td>
+</tr>
+<tr>
+<td><code>=</code></td>
+<td>equal</td>
+</tr>
+<tr>
+<td><code>&lt;=</code></td>
+<td>less than or equal to</td>
+</tr>
+<tr>
+<td><code>*</code>, <code>+</code></td>
+<td>multiplication and addition</td>
+</tr>
+<tr>
+<td><code>%nat</code></td>
+<td>read the arithmetic in this expression as arithmetic on natural numbers</td>
+</tr>
+<tr>
+<td><code>length l</code></td>
+<td>the number of elements of the list l</td>
+</tr>
+<tr>
+<td><code>Nat.log2 n</code></td>
+<td>⌊log₂ n⌋, the largest k with 2<sup>k</sup> ≤ n (and 0 when n = 0)</td>
+</tr>
+<tr>
+<td><code>(a, b)</code>, <code>fst</code>, <code>snd</code></td>
+<td>a pair of two values; <code>fst</code> takes its first part and <code>snd</code> its second</td>
+</tr>
+</tbody>
+</table>
+<h3>Piece 1: the requirement (lines 35 to 37)</h3>
+<pre><code class="language-coq">(** [@requirement] Runs in O(n log(n+1)) steps, n the length of the list. *)
+Definition merge_sort_time_spec (c1 c2 n steps : nat) : Prop :=
+    (steps &lt;= c1 * ((n + 1) * (Nat.log2 n + 1)) + c2)%nat.
+</code></pre>
+<ul>
+<li><strong>The comment line</strong> says in words what the requirement is, and carries Galilei's tag so it reads like one of their requirements.</li>
+<li><strong><code>Definition merge_sort_time_spec</code></strong> names the requirement.</li>
+<li><strong><code>(c1 c2 n steps : nat)</code></strong>: it has four inputs, all natural numbers: the two constants c1 and c2, the length n of a list, and a number of steps.</li>
+<li><strong><code>: Prop</code></strong>: the result is a statement, not a number.</li>
+<li><strong>The body</strong> is the statement steps ≤ c1·((n + 1)·(⌊log₂ n⌋ + 1)) + c2.</li>
+</ul>
+<p>So <code>merge_sort_time_spec c1 c2 n steps</code> says "a run of <code>steps</code> steps on a list of length n is within the bound set by c1 and c2". The <code>+ 1</code> in n + 1 and in ⌊log₂ n⌋ + 1 keeps the bound positive for the empty list and for lists of length 1, where n or ⌊log₂ n⌋ is 0. This is the same shape as Galilei's Kattis requirements.</p>
+<h3>Piece 2: what is counted (lines 83 and 84)</h3>
+<pre><code class="language-coq">(** The number of steps of merge sort on [l], in this cost model. *)
+Definition merge_sort_steps (l : list nat) : nat := snd (merge_sort_c l).
+</code></pre>
+<ul>
+<li><strong><code>merge_sort_steps</code></strong> takes a list l and returns a natural number: the number of steps merge sort takes on l.</li>
+<li><strong><code>merge_sort_c</code></strong> is the counted twin of Galilei's <code>merge_sort</code>: their function written again, line for line, so that it returns a pair (their result, the number of steps). How many steps each part of the program is charged is listed in the next section and in the file's opening comment (lines 8 to 21).</li>
+<li><strong><code>snd</code></strong> takes the second part of that pair, the count.</li>
+</ul>
+<h3>Piece 3: the time theorem (lines 250 and 251)</h3>
+<pre><code class="language-coq">Theorem merge_sort_time : exists c1 c2 : nat, forall l : list nat,
+    merge_sort_time_spec c1 c2 (length l) (merge_sort_steps l).
+</code></pre>
+<p>In words: <strong>there are two fixed numbers c1 and c2 such that, for every list l of natural numbers, the steps merge sort takes on l are within the bound for a list of l's length.</strong> The order of the quantifiers matters: c1 and c2 are chosen first, once, and then the bound must hold for every list. The proof supplies c1 = 25 and c2 = 8 (line 253).</p>
+<p>This is where the bound gets its force: <code>forall l : list nat</code> ranges over lists of every length, with no cap. A quadratic cost grows faster than (n + 1)(⌊log₂ n⌋ + 1) times any fixed c1, so no choice of c1 and c2 could cover it for all lengths.</p>
+<h3>Piece 4: correctness, the tie to the code, and time, together (lines 262 to 265)</h3>
+<pre><code class="language-coq">Theorem merge_sort_correct_and_time :
+    (forall l, SortSpec.Sorted (merge_sort l) /\ Permutation (merge_sort l) l) /\
+    (forall l, fst (merge_sort_c l) = merge_sort l) /\
+    exists c1 c2, forall l, merge_sort_time_spec c1 c2 (length l) (merge_sort_steps l).
+</code></pre>
+<p>It states three things joined by "and" (<code>/\</code>):</p>
+<ol>
+<li><strong>Correctness:</strong> for every list l, Galilei's <code>merge_sort l</code> is sorted and is a permutation of l, that is, the same elements rearranged. <code>SortSpec.Sorted</code> is Galilei's definition of sorted, from their file <code>SortSpec.v</code>: every element is at most the next one. <code>Permutation</code> is the standard definition from Rocq's library. This part is Galilei's own theorem, used unchanged.</li>
+<li><strong>The tie to their code:</strong> for every list l, the first part of the twin's pair, <code>fst (merge_sort_c l)</code>, is equal to what Galilei's <code>merge_sort l</code> returns. So the program whose steps are counted is their program, not a different algorithm.</li>
+<li><strong>The time bound:</strong> piece 3 again.</li>
+</ol>
+<p>Rocq reports that this theorem is "Closed under the global context": it rests on no axiom.</p>
+<h2>Counting steps, and why the count is about their code</h2>
+<p>Galilei's tool that generates cost functions from code is not public, so I counted by hand, following the rule stated in their <code>lib/Cost.v</code>: one step for each function call, each unfolding of a definition and each <code>match</code>; building values is free.</p>
+<p>For each of their functions (split, merge, and the sort itself, which runs on <em>fuel</em>: a counter, at least the list's length, that bounds the recursion so Rocq can see it ends), my file has a <em>twin</em>: the same function written again, line for line, returning a pair of their result and the step count. Three theorems prove that the first part of each pair equals their function's result, for every input. So the program being counted is their program, not a different algorithm. Galilei's article reports that AI implementers sometimes departed from the prescribed algorithm; an equality theorem of this kind is what rules that out for a hand-written count.</p>
+<p><strong>What the model does not count.</strong> It charges one step for comparing two numbers. In fv-example the numbers are Rocq's unary natural numbers, whose comparison takes time proportional to the smaller one; the count treats comparison as constant time, as Cormen does. Memory is not counted.</p>
+<h2>The proof, in words</h2>
+<p>Write n for the length of the input list.</p>
+<p><strong>Lemma A (split).</strong> On a list of length n, <code>split_c</code> returns two lists of lengths ⌈n/2⌉ and ⌊n/2⌋, at a cost of at most 2n + 3.</p>
+<ul>
+<li>n = 0 or n = 1: the cost is 3, which is at most 2n + 3; the lengths are (0, 0) or (1, 0), as stated.</li>
+<li>n = m + 2 (the list is a :: b :: t, with t of length m): the call on t returns lists of lengths ⌈m/2⌉ and ⌊m/2⌋ at a cost of at most 2m + 3 (by the lemma for the shorter list). Adding a and b gives lengths ⌈m/2⌉ + 1 = ⌈(m+2)/2⌉ and ⌊m/2⌋ + 1 = ⌊(m+2)/2⌋, and the cost is at most (2m + 3) + 4 = 2(m + 2) + 3. (Rocq: <code>split_c_lengths</code>, <code>split_c_cost</code>.)</li>
+</ul>
+<p><strong>Lemma B (merge).</strong> Merging lists of lengths p and q costs at most 5(p + q) + 3.</p>
+<ul>
+<li>If either list is empty, the loop stops at once, at a cost of 3.</li>
+<li>Otherwise one element is moved to the output, at a cost of 5, and the loop continues on lists of total length p + q − 1. By the lemma for the shorter total, the rest costs at most 5(p + q − 1) + 3, so the whole costs at most 5(p + q − 1) + 3 + 5 = 5(p + q) + 3. (Rocq: <code>merge_c_cost</code>, by induction on the first list and, inside it, on the second.)</li>
+</ul>
+<p><strong>Lemma C (sorting keeps the length).</strong> If n ≤ fuel, the sorted list has length n. This is Galilei's own theorem (the output is a permutation of the input), and a permutation has the same length. (Rocq: <code>merge_sort_fuel_c_length</code>.)</p>
+<p><strong>Lemma D (the recurrence).</strong> For every depth D, every fuel and every list with n ≤ fuel and n ≤ 2<sup>D</sup>, sorting with that fuel costs at most 24·n·D + 4. By induction on D.</p>
+<ul>
+<li>If n ≤ 1, the cost is 3 (fuel 0, which forces n = 0) or 4. Both are at most 4 ≤ 24·n·D + 4. When D = 0, n ≤ 2<sup>0</sup> = 1, so this case covers D = 0.</li>
+<li>Now D + 1 in place of D, with n ≥ 2. Then the fuel is f + 1 for some f, because n ≤ fuel. Let n₁ = ⌈n/2⌉ and n₂ = ⌊n/2⌋, the lengths from Lemma A; n₁ + n₂ = n.<ul>
+<li><em>Each half fits depth D.</em> From n ≤ 2<sup>D+1</sup> = 2·2<sup>D</sup>: 2n₂ ≤ n ≤ 2·2<sup>D</sup> gives n₂ ≤ 2<sup>D</sup>; and 2n₁ ≤ n + 1 ≤ 2·2<sup>D</sup> + 1 gives n₁ ≤ 2<sup>D</sup> (both sides are whole numbers).</li>
+<li><em>Each half fits the remaining fuel.</em> Since n ≥ 2, n₁ = ⌈n/2⌉ ≤ n − 1 ≤ f, and n₂ ≤ n₁.</li>
+<li><em>The four costs.</em> Split: k₁ ≤ 2n + 3 (Lemma A). The two recursive sorts, by the induction hypothesis: k₂ ≤ 24·n₁·D + 4 and k₃ ≤ 24·n₂·D + 4. Merge of the two sorted halves, whose lengths are n₁ and n₂ (Lemma C): k₄ ≤ 5(n₁ + n₂) + 3 = 5n + 3 (Lemma B). Plus 7 for the call itself.</li>
+<li><em>Sum.</em> k₁ + k₂ + k₃ + k₄ + 7 ≤ (2n + 3) + 24·(n₁ + n₂)·D + 8 + (5n + 3) + 7 = 24·n·D + 7n + 21.</li>
+<li><em>Comparison with the claim.</em> The claim for D + 1 is 24·n·(D + 1) + 4 = 24·n·D + 24n + 4. The difference is (24n + 4) − (7n + 21) = 17n − 17 = 17(n − 1) ≥ 0, since n ≥ 1. So the claim holds.
+(Rocq: <code>merge_sort_fuel_c_cost</code>.)</li>
+</ul>
+</li>
+</ul>
+<p><strong>The theorem.</strong> Let L = ⌊log₂ n⌋. Then n ≤ 2<sup>L+1</sup>: for n = 0 this is clear, and for n &gt; 0 the definition of ⌊log₂ n⌋ gives n &lt; 2<sup>L+1</sup>. Their <code>merge_sort</code> uses fuel n, so Lemma D with D = L + 1 gives a sorting cost of at most 24·n·(L + 1) + 4. Their <code>merge_sort</code> also computes <code>length l</code> first, which costs n + 1 more steps, and the outer call 3: the total is at most 24·n·(L + 1) + 4 + n + 4. Since n ≤ (n + 1)(L + 1) and 24·n·(L + 1) ≤ 24·(n + 1)(L + 1), the total is at most 25·(n + 1)(L + 1) + 8. ∎ (Rocq: <code>length_le_pow_log2</code>, <code>merge_sort_time</code>.)</p>
+<p>The names in parentheses are the lemmas of my Rocq file that carry each step.</p>
+<h2>Checks</h2>
+<ul>
+<li><strong>Rocq accepts the proof</strong> under Galilei's pinned tools (Rocq 9.1.1, in a Linux container) and under current Rocq (9.4+alpha, natively on macOS). The final theorem, which states correctness, the tie to their code and the bound together, is "Closed under the global context": it rests on no axiom. Rocq's separate checker, <code>rocqchk</code>, accepts the compiled files in both.</li>
+<li><strong>Running the count</strong> on reversed lists, against the bound:</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>n</th>
+<th>steps counted</th>
+<th>proved bound</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>7</td>
+<td>33</td>
+</tr>
+<tr>
+<td>1</td>
+<td>9</td>
+<td>58</td>
+</tr>
+<tr>
+<td>2</td>
+<td>36</td>
+<td>158</td>
+</tr>
+<tr>
+<td>4</td>
+<td>104</td>
+<td>383</td>
+</tr>
+<tr>
+<td>8</td>
+<td>268</td>
+<td>908</td>
+</tr>
+<tr>
+<td>16</td>
+<td>652</td>
+<td>2,133</td>
+</tr>
+<tr>
+<td>32</td>
+<td>1,532</td>
+<td>4,958</td>
+</tr>
+</tbody>
+</table>
+<p>Each time n doubles, the count grows by a little more than a factor of 2, as n log n should. The constants are generous, as is usual for a proof that does not try to be tight.</p>
+<h2>Why this bound has force</h2>
+<p>The requirement quantifies over all lists of natural numbers, and lists have no size cap. So no fixed c₂ can absorb a cost that grows faster than n log n, and a quadratic sort could not meet it. This is the "idealized machine" fix of <a href="specifications.html">Reading specifications</a>, in miniature. The Rocq file itself stays off this site, because its twins repeat Galilei's functions line for line, and their repository has no license.</p>
+<footer>Arnoldo Miranda, 20 December 2026. Written with Claude (Anthropic) as assistant. Not linked from the main site.</footer>
+</body>
+</html>

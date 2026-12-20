@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Rebuilding Rocq4All | Arnoldo Miranda</title>
+<style>body{font-family:Georgia,"Times New Roman",serif;max-width:44rem;margin:3rem auto;padding:0 1.25rem;line-height:1.6;color:#222;background:#fdfdfb}
+h1{font-weight:normal;font-size:1.9rem;margin-bottom:.25rem}h2{font-weight:normal;font-size:1.35rem;margin-top:2.2rem;border-bottom:1px solid #ddd;padding-bottom:.2rem}
+a{color:#1a4f8b}table{border-collapse:collapse;margin:1rem 0;font-size:.92rem}th,td{border:1px solid #ccc;padding:.35rem .55rem;vertical-align:top;text-align:left}th{background:#f2efe8}
+code{font-size:.88em;background:#f2f0ea;padding:0 .2em}img{max-width:100%;display:block;margin:1.2rem auto}blockquote{margin:1rem 0;padding:.2rem 1rem;border-left:3px solid #ccc;color:#333}
+pre{background:#f2f0ea;padding:.7rem .9rem;overflow-x:auto;font-size:.85rem;line-height:1.45}pre code{background:none;padding:0}
+nav{font-size:.9rem;margin-bottom:2rem;color:#555}footer{margin-top:3rem;font-size:.85rem;color:#666;border-top:1px solid #ddd;padding-top:.6rem}</style>
+</head>
+<body>
+<nav><a href="./">Notes for Galilei Labs</a> · <a href="fv-example.html">Reproducing fv-example</a> · <a href="specifications.html">Reading specifications</a> · <a href="merge-sort.html">Merge sort</a></nav>
+<h1>Rebuilding Rocq4All from outside the team</h1>
+<p><strong>In brief.</strong></p>
+<ul>
+<li>Rocq4All's latest commit did not build with current tools.</li>
+<li>I traced the failure to ten causes, nine of them changes made elsewhere between 6 November and 12 December 2026.</li>
+<li>With 20 one-line changes and a port of four fixes from MetaRocq, it builds from clean clones on Linux and natively on macOS. A clean Linux rebuild reproduces the checker byte for byte.</li>
+</ul>
+<h2>What Rocq4All is</h2>
+<ul>
+<li><strong>Lean and Rocq</strong> are proof assistants: programs that check every step of a mathematical proof or a proof about software. Each has a small trusted core, its <em>kernel</em>, that does the final checking.</li>
+<li><strong>A verified checker</strong> is a second checker whose own correctness has been proved. Rocq4All (github.com/MetaRocq/Rocq4All) builds such a checker for Lean proofs. It is written and proved in Rocq, then <em>extracted</em>, that is, translated automatically into OCaml (a programming language), and compiled.</li>
+<li><strong>MetaRocq</strong> is the project Rocq4All grew out of: a formalization of Rocq in Rocq itself. Rocq4All split from it on 9 July 2025.</li>
+<li>Galilei Labs supported the Rocq4All work. A post on Galilei's site reports that the fast form of the checker accepted a Lean library called GRH (the Generalized Riemann Hypothesis). I wanted to reproduce that, and the first step was building the checker.</li>
+</ul>
+<h2>Why the build failed</h2>
+<p>Rocq4All follows Rocq's development branch, but nothing builds it there. MetaRocq is built by Rocq's own continuous integration (CI: the automatic build a project runs on every change), so when a Rocq change breaks MetaRocq, the Rocq developers fix MetaRocq too. None of those fixes reach Rocq4All. Rocq4All's own CI was switched off, with its last successful run on 23 October 2026.</p>
+<p>The ten causes, in plain terms:</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>What changed upstream</th>
+<th>What broke in Rocq4All</th>
+<th>Remedy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Rocq now chooses different automatic names in proofs</td>
+<td>10 proof lines referred to the old names</td>
+<td>name the pieces explicitly (MetaRocq made the same fix)</td>
+</tr>
+<tr>
+<td>2 to 4</td>
+<td>three changes to Rocq's internal programming interface</td>
+<td>Rocq4All's OCaml plugin no longer compiled</td>
+<td>port three MetaRocq commits</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Rocq prints raw universe names with <code>:</code> instead of <code>.</code></td>
+<td>the plugin crashed while running</td>
+<td>port a fourth MetaRocq commit</td>
+</tr>
+<tr>
+<td>6</td>
+<td>the Equations library stopped loading Stdlib's <code>Vector</code></td>
+<td>two test files could not find it</td>
+<td>load it explicitly (MetaRocq made the same fix)</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Rocq removed a parsing fallback, deprecated since version 9.2</td>
+<td>one line no longer parsed</td>
+<td>add parentheses</td>
+</tr>
+<tr>
+<td>8, 9</td>
+<td>Equations now exports its own <code>ltof</code>, <code>well_founded_ltof</code> and <code>clos_trans</code>, so unqualified names now mean its copies</td>
+<td>one proof ran out of memory, another failed to unify</td>
+<td>refer to Stdlib's versions, as the authors already do elsewhere in the same file</td>
+</tr>
+<tr>
+<td>10</td>
+<td>none: a test assumed the OCaml compiler builds a value afresh on each call, which flambda does not</td>
+<td>one assertion failed</td>
+<td>build the value at run time, as the test intends</td>
+</tr>
+</tbody>
+</table>
+<h2>What was changed, and of what kind</h2>
+<p>The question that matters for a verified checker is whether any change could alter what it accepts. No change touches a definition that is extracted into the checker. Of the 20 one-line changes:</p>
+<ul>
+<li>16 are inside proofs that end in <code>Qed</code>, so they change how a proof is found, not what it proves;</li>
+<li>1 restores a lemma statement to its original meaning;</li>
+<li>2 are in Rocq test files;</li>
+<li>1 is in an OCaml test program.</li>
+</ul>
+<p>The OCaml patch changes the plugin Rocq runs during the build; everything it produces still passes through Rocq's kernel. Nothing in Rocq, Stdlib, Equations or OCaml was changed. macOS needs one more line change, in a build script, and one build setting. The setting is needed because macOS caps the stack below what the native OCaml compiler needs for one 7-megabyte extracted file, so the bytecode form of the same compiler is used instead.</p>
+<h2>How we know it works</h2>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>What it shows</th>
+<th>Linux container</th>
+<th>Native macOS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Build</td>
+<td><code>BUILD PASSED</code>, and the build's own five tests pass</td>
+<td>done</td>
+<td>done</td>
+</tr>
+<tr>
+<td>2. Clean rebuild</td>
+<td>it builds from a fresh, unmodified clone</td>
+<td>done; <strong>byte-identical checker</strong></td>
+<td>done</td>
+</tr>
+<tr>
+<td>3. Proof hygiene</td>
+<td>no unfinished proofs; which axioms the main theorems rest on</td>
+<td>done; 34 axioms</td>
+<td>done; identical</td>
+</tr>
+<tr>
+<td>4. Independent recheck</td>
+<td>Rocq's separate checker <code>rocqchk</code> rechecks the compiled proofs</td>
+<td>not done</td>
+<td>not done</td>
+</tr>
+<tr>
+<td>5. Behavior</td>
+<td>the checker and the runtime test suite give the expected answers</td>
+<td>done</td>
+<td>done</td>
+</tr>
+<tr>
+<td>6. The GRH case</td>
+<td>both checkers run on the GRH proof</td>
+<td>not done</td>
+<td>not done</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>The five build tests</strong> in the clean rebuild's log read, word for word: "Fast checker cache tests passed", "Fast checker GCD tests passed", "Fast checker typed eta tests passed", "PASS hidden arity, wrong index count and ill-typed erased argument", "PASS Lean structural guard in 1 mode(s)".</li>
+<li><strong>The checker on Rocq4All's 67 Lean test files</strong> gave all 57 expected verdicts, identically on Linux and macOS. The clean rebuild's checker is byte-identical to the one tested, so the result applies to it.</li>
+<li><strong>The runtime test suite</strong> (33 commands): 33 of 33 on Linux and 31 of 33 on macOS, with the test programs compiled without flambda. The two macOS failures come from a memory cap that macOS refuses to set.</li>
+</ul>
+<h2>Two findings for the authors</h2>
+<ul>
+<li><strong>Six runtime tests fail whenever the test programs are compiled with flambda</strong> (an optimizing mode of the OCaml compiler), on both systems, and pass without it. Rocq4All's CI uses flambda but never runs these tests; they were added after its last successful run.</li>
+<li><strong>No outside reader can reproduce a published Rocq4All result.</strong> The tool versions are not recorded, and the latest commit does not build unchanged with any one date's tools. The full findings recommend pinning the tools, as Galilei's own repositories already do.</li>
+</ul>
+<h2>The full record</h2>
+<p>The complete findings, with every change, cause, environment and log, are here: <a href="rocq4all-findings-20dec2026-v7.md">Findings for the Rocq4All authors, version 7</a>. Nothing has been sent to the Rocq4All authors yet.</p>
+<footer>Arnoldo Miranda, 20 December 2026. Written with Claude (Anthropic) as assistant. Not linked from the main site.</footer>
+</body>
+</html>

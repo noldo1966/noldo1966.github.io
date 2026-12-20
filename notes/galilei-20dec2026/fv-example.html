@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Reproducing fv-example | Arnoldo Miranda</title>
+<style>body{font-family:Georgia,"Times New Roman",serif;max-width:44rem;margin:3rem auto;padding:0 1.25rem;line-height:1.6;color:#222;background:#fdfdfb}
+h1{font-weight:normal;font-size:1.9rem;margin-bottom:.25rem}h2{font-weight:normal;font-size:1.35rem;margin-top:2.2rem;border-bottom:1px solid #ddd;padding-bottom:.2rem}
+a{color:#1a4f8b}table{border-collapse:collapse;margin:1rem 0;font-size:.92rem}th,td{border:1px solid #ccc;padding:.35rem .55rem;vertical-align:top;text-align:left}th{background:#f2efe8}
+code{font-size:.88em;background:#f2f0ea;padding:0 .2em}img{max-width:100%;display:block;margin:1.2rem auto}blockquote{margin:1rem 0;padding:.2rem 1rem;border-left:3px solid #ccc;color:#333}
+pre{background:#f2f0ea;padding:.7rem .9rem;overflow-x:auto;font-size:.85rem;line-height:1.45}pre code{background:none;padding:0}
+nav{font-size:.9rem;margin-bottom:2rem;color:#555}footer{margin-top:3rem;font-size:.85rem;color:#666;border-top:1px solid #ddd;padding-top:.6rem}</style>
+</head>
+<body>
+<nav><a href="./">Notes for Galilei Labs</a> · <a href="rocq4all.html">Rebuilding Rocq4All</a> · <a href="specifications.html">Reading specifications</a> · <a href="merge-sort.html">Merge sort</a></nav>
+<h1>Reproducing Galilei's public example</h1>
+<p><strong>In brief.</strong></p>
+<ul>
+<li>fv-example is Galilei Labs' public example: merge sort and quicksort in Rocq, each with a proof that it sorts.</li>
+<li>I built it from a fresh clone twice: with the exact tools Galilei pins, and with the current development version of Rocq.</li>
+<li>Both builds pass. Under Galilei's pinned tools, the two main theorems rest on no axioms at all. Under current Rocq, a separate checker lists one extra axiom that the theorems do not use, which shows why pinning tools matters.</li>
+</ul>
+<h2>What was built</h2>
+<ul>
+<li><strong>The repository:</strong> github.com/galilei-labs/fv-example, commit f6c7b92 (9 December 2026), checked unmodified before each build.</li>
+<li><strong>What it contains:</strong> definitions of merge sort and quicksort on lists of natural numbers, a specification of sorting (the output is ordered and is a rearrangement of the input), and a proof of that specification for each algorithm.</li>
+<li><strong>Pinned tools:</strong> Galilei fixes its tools with Nix, a package manager that records the exact version of every tool in a file (<code>flake.lock</code>). Their pin gives Rocq 9.1.1 and Stdlib 9.0.0. Stdlib is Rocq's standard library.</li>
+</ul>
+<h2>The two builds</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Linux container, Galilei's pin</th>
+<th>Native macOS, current Rocq</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rocq</td>
+<td>9.1.1, from their Nix pin</td>
+<td>9.4+alpha (development commit 9c3d5d4, 16 December 2026)</td>
+</tr>
+<tr>
+<td>Their build (<code>make</code>)</td>
+<td>passes</td>
+<td>passes</td>
+</tr>
+<tr>
+<td>The package their Nix file defines</td>
+<td>builds</td>
+<td>not applicable</td>
+</tr>
+<tr>
+<td>Axioms the two main theorems rest on (<code>Print Assumptions</code>)</td>
+<td>none ("Closed under the global context")</td>
+<td>none, identical output</td>
+</tr>
+<tr>
+<td><code>rocqchk</code>, Rocq's separate checker of compiled files</td>
+<td>passes; lists no axioms</td>
+<td>passes; lists one axiom, <code>Extensionality_Ensembles</code></td>
+</tr>
+</tbody>
+</table>
+<h2>Why current Rocq shows one extra axiom</h2>
+<p><code>Print Assumptions</code> asks which axioms a given theorem depends on; <code>rocqchk</code> reports every axiom in all the files it loads, used or not. Under current Rocq, Stdlib's file <code>Sets/Relations_1.v</code> imports <code>Ensembles</code>, which declares the axiom <code>Extensionality_Ensembles</code>. That import was added on 13 February 2026 (Stdlib commit 94ecdaf74, by Pierre Roux) and is not in the Stdlib 9.0.0 of Galilei's pin, which is why the pinned build lists no axiom. Galilei's proofs import <code>Sorting.Sorted</code>, which loads that file, so the axiom is present in the environment but unused by the theorems.</p>
+<p>The lesson is a small one, but it is the same lesson as the Rocq4All rebuild from the other side: Galilei pins its tools, so its result is reproducible exactly, and the drift in the unpinned build is visible and explainable.</p>
+<h2>What this was for</h2>
+<p>This was the base for the next step: a cost specification and proof of my own for their merge sort. See <a href="merge-sort.html">A specification of my own: merge sort</a>.</p>
+<footer>Arnoldo Miranda, 20 December 2026. Written with Claude (Anthropic) as assistant. Not linked from the main site.</footer>
+</body>
+</html>

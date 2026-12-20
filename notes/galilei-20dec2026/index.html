@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Notes for Galilei Labs | Arnoldo Miranda</title>
+<style>body{font-family:Georgia,"Times New Roman",serif;max-width:44rem;margin:3rem auto;padding:0 1.25rem;line-height:1.6;color:#222;background:#fdfdfb}
+h1{font-weight:normal;font-size:1.9rem;margin-bottom:.25rem}h2{font-weight:normal;font-size:1.35rem;margin-top:2.2rem;border-bottom:1px solid #ddd;padding-bottom:.2rem}
+a{color:#1a4f8b}table{border-collapse:collapse;margin:1rem 0;font-size:.92rem}th,td{border:1px solid #ccc;padding:.35rem .55rem;vertical-align:top;text-align:left}th{background:#f2efe8}
+code{font-size:.88em;background:#f2f0ea;padding:0 .2em}img{max-width:100%;display:block;margin:1.2rem auto}blockquote{margin:1rem 0;padding:.2rem 1rem;border-left:3px solid #ccc;color:#333}
+pre{background:#f2f0ea;padding:.7rem .9rem;overflow-x:auto;font-size:.85rem;line-height:1.45}pre code{background:none;padding:0}
+nav{font-size:.9rem;margin-bottom:2rem;color:#555}footer{margin-top:3rem;font-size:.85rem;color:#666;border-top:1px solid #ddd;padding-top:.6rem}</style>
+</head>
+<body>
+
+<h1>Notes for Galilei Labs</h1>
+<p>Arnoldo Miranda, 20 December 2026</p>
+<p><strong>Who I am.</strong> I'm a software engineer and architect with more than 35 years of experience, at Apple and Adobe and then independently. I studied electrical engineering at Stanford. There, in Patrick Suppes's course, I first proved theorems of set theory on a computer and learned that a proof checker is only as good as the definitions it is given.</p>
+<p><strong>What I did, from outside your team and with no inside information:</strong></p>
+<ul>
+<li><strong>I rebuilt Rocq4All,</strong> the verified checker for Lean proofs, at its latest commit (d20242d). That commit no longer builds with current tools. I traced the failure to ten causes, made 20 one-line changes (none to a definition extracted into the checker) and ported four MetaRocq fixes. It now builds from clean clones on Linux and natively on macOS. A clean Linux rebuild gives a byte-identical checker. Its five build tests pass, and the checker gives all 57 expected verdicts on Rocq4All's Lean test files.</li>
+<li><strong>I reproduced fv-example,</strong> your public sorting example, with your pinned tools and with current Rocq. Then, in the style of your specifications, I proved an O(n log n) step bound for your merge sort, tied to your code by equality theorems.</li>
+<li><strong>I reviewed seven of your Kattis specifications</strong> against the original problems, polymul2 in full depth, and checked all 75 time requirements. The correctness specifications I read are faithful.</li>
+</ul>
+<p><strong>One question.</strong> Your Kattis article says that for polymul2 the straightforward quadratic implementation cannot be proved to satisfy the specification, so the complexity requirement forces the implementer to write faster code. Reading the public <code>polymul2.spec</code>, I could not see what prevents that proof, and I would like to understand it.</p>
+<p>The requirement says there exist two numbers c₁ and c₂ such that, on every valid input, the step count is at most c₁·N·(log₂ N + 1) + c₂. A valid input has at most 2<sup>17</sup> coefficients per polynomial, each a 32-bit integer, so there are only finitely many valid inputs. The quadratic program's step count therefore has a largest value over them; call it C. Then c₂ = C satisfies the requirement with any c₁, even c₁ = 0. Proving it takes only the kind of loop-count bound your implementations already prove.</p>
+<p>If this reading is right, the requirement does not force the faster algorithm. I may well be missing something, such as a check in your pipeline that is not in the public files, and I would be glad to know what it is.</p>
+<p><strong>Where your own constants already work.</strong> The same reading applies to all 75 time requirements, because every input size is a capped machine value. But the constants your implementations prove often have teeth. Written into the specifications, those for shortestpath1, stringmatching, knapsack and minspantree would exclude the slower methods at the largest Kattis inputs: certainly for Bellman-Ford, naive search and brute force, very likely for array-based Dijkstra and Prim. For polymul2 and intersectingrectangles they would not.</p>
+<p><strong>What I'd like to work on.</strong> What draws me to your platform is where it could go: design software for semiconductors, biology and other fields where an algorithm has to be provably correct and provably fast, because the cost of a wrong or slow answer is high. Two of the problems I reviewed are kernels of chip-design tools, rectangle intersection for layout checking and satisfiability for verification. That is the work I want to do.</p>
+<p>I'd be glad to work wherever I can be most useful to you. The work in these notes is closest to formal verification, but I would also welcome working with domain experts, in semiconductors and biology, to turn their problems into specifications, which I understand to be the forward-deployed side of your work. I have also designed and run AI agent pipelines at scale. For my layered human-language proof of the Riemann Hypothesis (<a href="https://arnoldomiranda.org/grh-human-proof/">arnoldomiranda.org/grh-human-proof</a>, version 61, 18 December 2026), Claude agents draft pieces of the proof in parallel from the Lean source, separate agents check every line, every fix is rechecked, and each merged version is reviewed afresh by as many as twenty independent reviewers. I set the specification they work to and judge the results. The record shows why the checks matter: in one round of 20 pieces, only one passed its first check. It is the same shape as your pipeline: a human specification, AI implementers, and an independent check.</p>
+<p><strong>How we worked.</strong> This work was an active back and forth between me and Claude, Anthropic's AI model. I chose what to examine and why, set the questions, pushed back when an explanation was unclear or a claim went beyond the evidence, and judged every result. Claude did much of the reading, proving, scripting and writing, and corrected its own errors when we caught them.</p>
+<p>One correction changed a finding. Claude's first review of polymul2 traced its weak speed requirement to the Kattis size limits in the specification, and proposed replacing them with a machine-word limit. When we then checked all 75 speed requirements, the real cause turned out to be more basic: the inputs are machine values, whose sizes are capped even with no Kattis limits at all. So the proposed fix would not have worked. The review was reissued with the correct cause and a fix that does work, namely constants written into the specification.</p>
+<p>Every build and check result reported here was run on my Mac, under my direction; the specification reviews are careful readings of Galilei's public files and the original problems.</p>
+<h2>The details</h2>
+<ol>
+<li><a href="rocq4all.html">Rebuilding Rocq4All from outside the team</a>: the ten causes, what was changed and of what kind, and how we know the build works.</li>
+<li><a href="fv-example.html">Reproducing Galilei's public example</a>: fv-example built with Galilei's pinned tools and with current Rocq.</li>
+<li><a href="specifications.html">Reading specifications</a>: the time-requirement argument, a chart of where Galilei's own constants would work, and the seven problems one by one, with every algorithm explained.</li>
+<li><a href="merge-sort.html">A specification of my own: merge sort</a>: an O(n log n) bound for Galilei's merge sort, proved in Rocq, with the proof in words.</li>
+</ol>
+<p>No code of Galilei's appears on these pages; they refer to Galilei's public files by name and line.</p>
+<footer>Arnoldo Miranda, 20 December 2026. Written with Claude (Anthropic) as assistant. Not linked from the main site.</footer>
+</body>
+</html>
