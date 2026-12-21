@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>What independent checking caught | Arnoldo Miranda</title>
+<style>body{font-family:Georgia,"Times New Roman",serif;max-width:44rem;margin:3rem auto;padding:0 1.25rem;line-height:1.6;color:#222;background:#fdfdfb}
+h1{font-weight:normal;font-size:1.9rem;margin-bottom:.25rem}h2{font-weight:normal;font-size:1.35rem;margin-top:2.2rem;border-bottom:1px solid #ddd;padding-bottom:.2rem}
+a{color:#1a4f8b}table{border-collapse:collapse;margin:1rem 0;font-size:.92rem}th,td{border:1px solid #ccc;padding:.35rem .55rem;vertical-align:top;text-align:left}th{background:#f2efe8}
+code{font-size:.88em;background:#f2f0ea;padding:0 .2em}img{max-width:100%;display:block;margin:1.2rem auto}blockquote{margin:1rem 0;padding:.2rem 1rem;border-left:3px solid #ccc;color:#333}
+pre{background:#f2f0ea;padding:.7rem .9rem;overflow-x:auto;font-size:.85rem;line-height:1.45}pre code{background:none;padding:0}
+nav{font-size:.9rem;margin-bottom:2rem;color:#555}footer{margin-top:3rem;font-size:.85rem;color:#666;border-top:1px solid #ddd;padding-top:.6rem}</style>
+</head>
+<body>
+<h1>What independent checking caught: measurements from an AI-agent proof loop</h1>
+<p>Arnoldo Miranda, 20 December 2026. Measurements of 1 to 2 December 2026.</p>
+<p><em>A note on dates.</em> The figures below describe one batch of work, published versions v46 to v49 and a draft v50. The proof has since reached version 61 (18 December 2026), with 103 named open steps. These figures describe the batch measured, not the current page.</p>
+<p>In two days of agent work on a human-readable proof of the Riemann Hypothesis (RH) and the Generalized Riemann Hypothesis (GRH), checking by agents that had not written the work found 34 defects in the proof's text (33 in published versions, 1 in a draft before publication), 7 false steps in new agent output, and errors in every one of the coordinating agent's 3 version summaries. No defect reached readers unlisted: each was fixed by a recorded decision of the author and listed on the public corrections page. The figures below come from the project's working records, each tied to the file it was counted from.</p>
+<h2>The setup</h2>
+<p>The project turns a machine-verified Lean proof (Lean is a program that checks formal proofs) into a human-readable proof, published at <a href="https://arnoldomiranda.org/grh-human-proof/">arnoldomiranda.org/grh-human-proof</a>. Claude agents do all the writing; the author, Arnoldo Miranda, designs the checks and decides every change of meaning.</p>
+<ul>
+<li><strong>Period measured:</strong> batch 5, 1 to 2 December 2026, in four waves, taking the published versions from v46 to v49 and a draft v50.</li>
+<li><strong>The loop:</strong> a planner proposes packages; writers work in parallel; each fragment goes to a checker that did not write it and reads it line by line against the Lean source; an integrator merges; reviewers read everything changed; a confirmer checks the coordinating agent's summary of the version; the author approves.</li>
+<li><strong>Ground truth:</strong> every step has a Lean proof the computer has already verified, so a checker can say a step is right or wrong, not just plausible.</li>
+<li><strong>Sources:</strong> 45 check files, 5 reviews, 3 confirmations, 28 wave 4 writer reports, 2 plans, 5 merge reports, the author's decisions file (45 entries) and the public repository. Counts that are a classification of the records, rather than a figure read off a file, are marked "by classification".</li>
+</ul>
+<h2>Defects found in published text</h2>
+<p>The loop found 34 defects in the proof's text: 33 in published versions v46 to v49 and 1 caught in a draft before publication. Each was fixed by a decision of the author (all but one, which is recorded and waits for its own package) and listed on the corrections page.</p>
+<table>
+<thead>
+<tr>
+<th>Kind of defect</th>
+<th>Count</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Undefined data: an object used but never fixed</td>
+<td>11</td>
+</tr>
+<tr>
+<td>Gap in a published proof</td>
+<td>7</td>
+</tr>
+<tr>
+<td>Scope narrower than needed</td>
+<td>5</td>
+</tr>
+<tr>
+<td>False as written</td>
+<td>4</td>
+</tr>
+<tr>
+<td>Placeholder statement</td>
+<td>3</td>
+</tr>
+<tr>
+<td>Scope not stated</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Symbol clash: one name with two meanings</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Other (an unstated rule; link targets)</td>
+<td>2</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td><strong>34</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Kinds are a classification of the records.</p>
+<p>"Undefined data" means the page used an object it never fixed, so a reader could not check the claim; in several cases the claim was false without the missing datum. Package checkers found 16 of the 34 first, writers 7 (by stopping and reporting instead of writing around the problem), the planner 4, audits 3, reviews 2 and a confirmer 1; for the remaining 1 the record names no finder (by classification of the first finder named in each record).</p>
+<h2>What the checks found in new agent output</h2>
+<p>All 23 wave 4 checks ended "accept with fixes": none passed a fragment untouched, and none rejected one outright. Across the 45 checks of batch 5, checkers found:</p>
+<table>
+<thead>
+<tr>
+<th>Finding</th>
+<th>Count</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>False steps</td>
+<td>7</td>
+<td>a statement in the agent's proof that is not true</td>
+</tr>
+<tr>
+<td>Breaks</td>
+<td>8</td>
+<td>a step the proof needs but does not carry out</td>
+</tr>
+<tr>
+<td>Wrong references to Lean or to Mathlib, Lean's standard mathematics library</td>
+<td>17</td>
+<td>a library name or line number that does not say what was claimed</td>
+</tr>
+</tbody>
+</table>
+<p>Waves 1 to 3 found 5 false steps, 6 breaks and 7 wrong references; wave 4 found 2, 2 and 10. Most fixes were smaller still: unstated hypotheses of library theorems, local symbols that reused a name already taken on the page, and missing reasons for single steps. The checkers use the same categories only in wave 4, so totals for the other categories are not given.</p>
+<h2>Writers: how runs ended</h2>
+<p>In wave 4, 28 writer runs served 9 planned packages; 13 runs finished their task and 15 stopped early. Only 2 of the 9 packages were finished by their first writer.</p>
+<table>
+<thead>
+<tr>
+<th>How a run ended</th>
+<th>Runs</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Finished</td>
+<td>13</td>
+<td>every assigned step closed, or its part of a chain written</td>
+</tr>
+<tr>
+<td>Stopped for size</td>
+<td>10</td>
+<td>the task was larger than one run; the next writer resumed from its exact report</td>
+</tr>
+<tr>
+<td>Stopped on a defect in published text</td>
+<td>4</td>
+<td>the writer found that a published statement or definition made its step unprovable as written, and reported it instead of writing around it</td>
+</tr>
+<tr>
+<td>Stopped on a planning error</td>
+<td>1</td>
+<td>its step needed another package's work, which the plan had called independent</td>
+</tr>
+</tbody>
+</table>
+<p>No run created a new open step, and no run submitted a partial proof. The 4 defect stops led to 5 of the author's corrections (decisions 32, 33, 34, 38 and 40). The largest package, the theta step at every exponent, took 5 runs; a chain the plan had not foreseen took 8 runs across parallel parts.</p>
+<h2>Planning: estimates against actual</h2>
+<p>The planner was right about what would close and wrong about how much work it would take. For wave 4 it planned 20 closures and 20 closed, ending at 154 open steps as planned. Its node estimate was 446 to 774 new statements; the wave added 162, and 49 of those came from a chain the plan did not foresee.</p>
+<table>
+<thead>
+<tr>
+<th>Wave</th>
+<th>Planned closures</th>
+<th>Actual</th>
+<th>Estimated nodes</th>
+<th>Actual nodes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>36</td>
+<td>29 (31, then 2 reopened)</td>
+<td>148 to 335</td>
+<td>40</td>
+</tr>
+<tr>
+<td>2</td>
+<td>7</td>
+<td>10</td>
+<td>overstated 2.5 to 6 times</td>
+<td>28</td>
+</tr>
+<tr>
+<td>3</td>
+<td>13</td>
+<td>21</td>
+<td>overstated 5 to 13 times</td>
+<td>41</td>
+</tr>
+<tr>
+<td>4</td>
+<td>20</td>
+<td>20</td>
+<td>446 to 774</td>
+<td>162</td>
+</tr>
+</tbody>
+</table>
+<p>Every planned package in wave 4 came in below the low end of its own estimate.</p>
+<p><strong>The missed dependency.</strong> The plan ran two packages side by side and said they did not depend on each other. One needed a chain of lemmas (short bases, by way of Minkowski's bound) that the plan had counted only under the other. The second package's writer stopped with nothing closed rather than prove the chain a second time; the first package's next writer added the one node needed, and both closed. Only a writer working against the actual proof could see the dependency.</p>
+<h2>The coordinating agent's own summaries</h2>
+<p>The coordinating agent's summary of each version failed its first independent confirmation 3 times out of 3 (versions v47, v48 and v49). In each case every count and every piece of mathematics was confirmed correct; the errors were all in the prose describing the version.</p>
+<ul>
+<li><strong>v47:</strong> a breakdown of 29 closures attached to the wrong total; a depth figure of 119 where the build gives 134; five wording errors, including a wrong title and a wrong parent node.</li>
+<li><strong>v48:</strong> two wrong identifications; a claim that the review read in full what it had not; a sentence about the review method made false; the same misplaced breakdown as in v47; a depth of 151 where the build gives 136; 17 corrections in all.</li>
+<li><strong>v49:</strong> "66 nodes in all" where 70 were read; a step described that does not exist; a wrong node named.</li>
+</ul>
+<p>Outside the confirmations, the author's records show two more: the coordinating agent described a three-part correction to the author as two edits, and estimated 160 open steps where the fragments gave 161. The same misplaced-breakdown error recurring from v47 to v48 shows that being told about an error once did not stop the agent repeating it; only the check did.</p>
+<h2>Decisions only a person made</h2>
+<p>The author made 45 recorded decisions in the two days (decisions 1 to 43 and two amendments). 28 of them change a published statement or definition, 23 distinct changes once amendments and a links-only change are set aside (by classification). The rest set scope, rules and order of work.</p>
+<p>No agent was allowed to change what a statement means. When a writer or checker found that a published statement was false, unprovable or undefined, it stopped, stated the problem with the Lean evidence and an exact proposed wording, and waited. The author chose; the choice was recorded with its reason and listed publicly as a correction. Of the 28 meaning-changing decisions, package checks raised 12 first, writers 6, the planner 4, audits 2, confirmations 2, a review 1, and the coordinating agent's own correction 1 (by classification).</p>
+<h2>Lessons for checking AI-agent work</h2>
+<ol>
+<li><strong>Check with an agent that did not do the work, against the source.</strong> Every wave 4 fragment needed fixes, and 7 false steps across the batch would otherwise have been published.</li>
+<li><strong>Old work is not safe work.</strong> 33 defects sat in text that had already been published and reviewed; new work exposed them when it leaned on that text.</li>
+<li><strong>Let a stop be a finding.</strong> 4 writer stops were discoveries about the published text, not failures; a writer allowed to work around them would have hidden them.</li>
+<li><strong>Trust plans for what, not for how much.</strong> The planner chose the right steps and its closure count was exact, but its size estimates were high by a factor of 3 to 13, and it missed one dependency only the actual proof revealed.</li>
+<li><strong>Check the summaries too.</strong> The coordinating agent's own descriptions failed confirmation every time, while its counts held. A loop that checks the work but not the report of the work passes those errors on to the person deciding.</li>
+<li><strong>Keep meaning with a person.</strong> 28 decisions changed what a published statement says. Each one needed someone accountable for the result, with the evidence in front of them.</li>
+</ol>
+<h2>Limits of these figures, and sources</h2>
+<ul>
+<li><strong>Small sample, one project, two days.</strong> These are counts from one batch of work, not rates to generalize from.</li>
+<li><strong>Categories differ across waves.</strong> Checkers in waves 1 to 3 used their own categories, so only false steps, breaks and wrong references are totaled there.</li>
+<li><strong>Some counts are classifications.</strong> The kinds of defect and who found them first are a reading of the records, marked "by classification" above.</li>
+<li><strong>The v50 review is not counted.</strong> It was still running when the figures were taken.</li>
+<li><strong>Sources:</strong> the project's working records (checks, reviews, confirmations, writer reports, plans, merges and the author's decisions file), summarized with a source for every figure in a measurement file available on request; and the public <a href="https://arnoldomiranda.org/grh-human-proof/corrections.html">corrections page</a> and the <a href="https://arnoldomiranda.org/grh-human-proof/">published proof</a>.</li>
+</ul>
+<footer>Arnoldo Miranda, 20 December 2026. Written with Claude (Anthropic) as assistant. Not linked from the main site.</footer>
+</body>
+</html>
