@@ -20,6 +20,8 @@ nav{font-size:.9rem;margin-bottom:2rem;color:#555}footer{margin-top:3rem;font-si
 <li>Rocq4All's latest commit did not build with current tools.</li>
 <li>I traced the failure to ten causes, nine of them changes made elsewhere between 6 November and 12 December 2026.</li>
 <li>With 20 one-line changes and a port of four fixes from MetaRocq, it builds from clean clones on Linux and natively on macOS. A clean Linux rebuild reproduces the checker byte for byte.</li>
+<li>I then reproduced the input of Rocq4All's GRH benchmark byte for byte. The fast checker accepts it on Linux and on macOS, and refuses two copies broken on purpose. The safe checker, the one extracted from Rocq4All's proofs, did not finish: it meets three obstacles, none of them a soundness problem, and each is now reproduced by a small file.</li>
+<li>Three further checks agree: Rocq4All's commit built <em>unchanged</em> with older tools gives the same checker as ours; Rocq's independent checker rechecks every module extracted into the safe checker, in both builds and natively on macOS; and nanoda, an independent Lean kernel, accepts the same GRH input.</li>
 </ul>
 <h2>What Rocq4All is</h2>
 <ul>
@@ -93,7 +95,15 @@ nav{font-size:.9rem;margin-bottom:2rem;color:#555}footer{margin-top:3rem;font-si
 <li>2 are in Rocq test files;</li>
 <li>1 is in an OCaml test program.</li>
 </ul>
-<p>The OCaml patch changes the plugin Rocq runs during the build; everything it produces still passes through Rocq's kernel. Nothing in Rocq, Stdlib, Equations or OCaml was changed. macOS needs one more line change, in a build script, and one build setting. The setting is needed because macOS caps the stack below what the native OCaml compiler needs for one 7-megabyte extracted file, so the bytecode form of the same compiler is used instead.</p>
+<p>The OCaml patch changes the plugin Rocq runs during the build; everything it produces still passes through Rocq's kernel. Nothing in Rocq, Stdlib, Equations or OCaml was changed. macOS also needs a stack-limit fallback in a build script, two lines in the test runner for macOS's own <code>time</code> and <code>sed</code>, a Python start-up file used only by the tests, and one build setting. None of them touches the checker's source. The setting is needed because macOS caps the stack below what the native OCaml compiler needs for one 7-megabyte extracted file, so the bytecode form of the same compiler is used instead.</p>
+<p><strong>Checked afterwards, on 23 December, in five parts:</strong></p>
+<ul>
+<li>our tree differs from Rocq4All's commit in exactly the 20 changes and the port;</li>
+<li>no theorem statement changed, except the one restored to its original meaning;</li>
+<li>the four main theorems checked rest on the 34 and 33 axioms of Rocq4All's own record;</li>
+<li>Rocq4All's commit, built <strong>unchanged</strong> with the tools of 5 November 2026, gives the same extracted code as ours apart from effects of the tool versions, and its safe checker behaves like ours on the input compared;</li>
+<li>the plugin makes the same definitions in both builds, apart from the names of universe levels.</li>
+</ul>
 <h2>How we know it works</h2>
 <table>
 <thead>
@@ -120,14 +130,14 @@ nav{font-size:.9rem;margin-bottom:2rem;color:#555}footer{margin-top:3rem;font-si
 <tr>
 <td>3. Proof hygiene</td>
 <td>no unfinished proofs; which axioms the main theorems rest on</td>
-<td>done; 34 axioms</td>
+<td>done; 34 axioms, as in Rocq4All's own record</td>
 <td>done; identical</td>
 </tr>
 <tr>
 <td>4. Independent recheck</td>
 <td>Rocq's separate checker <code>rocqchk</code> rechecks the compiled proofs</td>
-<td>not done</td>
-<td>not done</td>
+<td>done, for our build and for Rocq4All's commit built unchanged: every extracted module rechecked; no type-in-type, unsafe fixpoints or assumed positivity</td>
+<td>done: the same result as Linux, natively</td>
 </tr>
 <tr>
 <td>5. Behavior</td>
@@ -137,9 +147,9 @@ nav{font-size:.9rem;margin-bottom:2rem;color:#555}footer{margin-top:3rem;font-si
 </tr>
 <tr>
 <td>6. The GRH case</td>
-<td>both checkers run on the GRH proof</td>
-<td>not done</td>
-<td>not done</td>
+<td>the checkers run on the GRH proof, with broken copies as controls</td>
+<td>fast checker: accepts; broken copies refused. Safe checker: did not finish (below). nanoda: accepts</td>
+<td>fast checker: accepts, in the same order; broken copies refused. nanoda: accepts</td>
 </tr>
 </tbody>
 </table>
@@ -148,13 +158,27 @@ nav{font-size:.9rem;margin-bottom:2rem;color:#555}footer{margin-top:3rem;font-si
 <li><strong>The checker on Rocq4All's 67 Lean test files</strong> gave all 57 expected verdicts, identically on Linux and macOS. The clean rebuild's checker is byte-identical to the one tested, so the result applies to it.</li>
 <li><strong>The runtime test suite</strong> (33 commands): 33 of 33 on Linux and 31 of 33 on macOS, with the test programs compiled without flambda. The two macOS failures come from a memory cap that macOS refuses to set.</li>
 </ul>
+<h2>The GRH case</h2>
+<ul>
+<li><strong>The input.</strong> I made the export from the public Lean project (<code>lsernau/grh-lean</code> at <code>72fead102</code>, Lean 4.35.0's own exporter, the five GRH theorems). Its SHA-256, <code>e4e38359…</code>, equals the one in Rocq4All's benchmark report of 17 December 2026: the same 5.2 GB file, byte for byte.</li>
+<li><strong>The fast checker</strong> accepts it on Linux (42 minutes) and on macOS (30 minutes), with the five theorems at the benchmark's positions. Given a copy in which <code>riemannHypothesis</code> carries another theorem's statement, it rejects exactly that theorem. Given a copy with one step removed, it declines before checking anything.</li>
+<li><strong>The safe checker</strong> did not finish. It meets three obstacles:
+<ol>
+<li>translation stalls on one theorem, <code>g₂_g₃_eq_eisenstein</code>, whose proof has 61,557 distinct pieces but about 5 × 10⁸¹ when written out; the fast checker takes under a third of a second on it;</li>
+<li><code>WellFounded.fixF_eq</code>, from Lean's own library, is rejected, by Rocq4All's unchanged build as by ours, at the same place;</li>
+<li>checking stalls on <code>ModularForm.discriminant_T_invariant</code>, apparently in the family of slow cases Rocq4All's own notes describe.</li>
+</ol>
+None of these is a soundness problem: a stall or the rejection of a correct proof limits what the checker can accept, and nothing was wrongly accepted. Each is reproduced by a file of about 0.5 GB that shows it in 2 to 20 minutes instead of hours.</li>
+<li><strong>What the safe checker consists of,</strong> in Rocq4All's own terms: the code extracted from the proofs; hand-written OCaml modules, among them replay hooks that are pass-through definitions in Rocq and tables of earlier answers in OCaml, each with its trusted assumption stated; two small tools that rewrite the extracted code before compiling; and Rocq's standard extraction, which the README counts in the trusted code base. This describes their design; it is not a criticism.</li>
+<li><strong>An independent Lean kernel.</strong> nanoda, written in Rust and sharing no code with Lean or Rocq4All, accepts the same input on Linux and on macOS, with only Lean's three standard axioms. It counts 209,639 entries where the fast checker counts 210,114; the difference is accounted for exactly by how each counts constructors and repeated checks of the same declaration.</li>
+</ul>
 <h2>Two findings for the authors</h2>
 <ul>
 <li><strong>Six runtime tests fail whenever the test programs are compiled with flambda</strong> (an optimizing mode of the OCaml compiler), on both systems, and pass without it. Rocq4All's CI uses flambda but never runs these tests; they were added after its last successful run.</li>
-<li><strong>No outside reader can reproduce a published Rocq4All result.</strong> The tool versions are not recorded, and the latest commit does not build unchanged with any one date's tools. The full findings recommend pinning the tools, as Galilei's own repositories already do.</li>
+<li><strong>The tool versions are not recorded,</strong> so an outside reader has to search for them before reproducing a result. The latest commit builds unchanged with the tools of 5 November 2026, apart from one test that fails under flambda; with any later single date's tools it does not. The full findings recommend pinning the tools, as Galilei's own repositories already do.</li>
 </ul>
 <h2>The full record</h2>
-<p>The complete findings, with every change, cause, environment and log, are here: <a href="rocq4all-findings-20dec2026-v7.md">Findings for the Rocq4All authors, version 7</a>. Nothing has been sent to the Rocq4All authors yet.</p>
-<footer>Arnoldo Miranda, 20 December 2026. Written with Claude (Anthropic) as assistant. Not linked from the main site.</footer>
+<p>The complete findings, with every change, cause, environment, check and log, are here: <a href="rocq4all-findings-23dec2026-v8.md">Findings for the Rocq4All authors, version 8</a> (23 December 2026). The earlier <a href="rocq4all-findings-20dec2026-v7.md">version 7</a> remains available. Nothing has been sent to the Rocq4All authors yet.</p>
+<footer>Arnoldo Miranda, 20 December 2026, updated 23 December 2026. Written with Claude (Anthropic) as assistant. Not linked from the main site.</footer>
 </body>
 </html>
