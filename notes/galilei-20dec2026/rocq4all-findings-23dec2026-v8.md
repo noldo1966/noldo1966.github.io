@@ -12,6 +12,12 @@ It also corrects one sentence of version 7's summary, which said macOS needs "on
 
 **How this version was checked before publication.** Each claim in its drafts was checked by an independent agent that had not seen how they were written, against the run logs and the public sources. Every claim that rested only on our own write-ups was then checked against the raw logs. The corrections both checks found are applied throughout. Version 7 stays available unchanged at its address.
 
+**Corrected after first publication, 23 Dec 2026, about 21:30 Arizona time:**
+- `rocqchk` is described as Rocq's standalone checker, with what it does and does not check independently (sections 1 and 5.5). It had been called "Rocq's independent checker".
+- The safe-checker command is compared accurately with Rocq4All's Mathlib configuration (section 5.6.3). It had been called the same options.
+- nanoda's trust in Lean's exporter is stated (section 5.7).
+- No result changed.
+
 Version 7 (20 Dec 2026) added to section 5.1 the tests that passed in the Linux clean rebuild, and why the earlier behavior tests apply to its checker. Version 6 added one result to version 5, and changed nothing else: the Linux clean rebuild (verification level 2) passed on 20 Dec 2026, and gave a checker identical to the first Linux build (sections 1, 5 and 7). Version 5 replaced version 4 completely. It is reorganized (summary, environments, what was changed, causes, results, questions, appendices) and adds the verification of both builds (section 5) and the test-suite findings that came from it. Recorded at Arnoldo Miranda's request, so that a note to the Rocq4All authors (and to Galilei Labs) can be exact.
 
 Every item was observed on Arnoldo Miranda's Mac, in a Linux container or natively on macOS (section 2), or read from the public sources named: clones of rocq-prover/rocq, rocq-prover/stdlib, rocq-prover/equations, MetaRocq/metarocq and MetaRocq/Rocq4All, read 18 and 19 Dec 2026. Log and script file names refer to the folder "Rocq4All GRH check 18 Dec 2026" on that Mac.
@@ -35,7 +41,7 @@ Terms used throughout:
 
   The OCaml patch changes the plugin that Rocq runs during the build. Everything it produces passes through Rocq's kernel like any other definition. The macOS items change a build script, a build setting and the test runner, never the proofs.
 - **Our changes did not change the checker (section 5.8).** Checked afterwards, in five parts: our tree differs from d20242d in exactly the 20 fixes and the port; no theorem statement changed except one restored to its original meaning; the four main theorems checked rest on the 34 and 33 axioms of Rocq4All's own record (`TO_REVIEW.md`); Rocq4All's commit built **unchanged** with the tools of 5 Nov 2026 gives the same extracted code apart from tool-version effects, and its safe checker behaves like ours on the one input compared; the plugin's 41 checker-side `MetaRocq Run` commands make the same definitions apart from universe names. Section 5.8 states the limits of each part.
-- **Rocq's independent checker accepts every module the safe checker is extracted from, in both builds and natively on macOS (section 5.5).** `rocqchk` rechecked the extraction files (`pipeline/Inputs.v`, `RecentInternExtract.v`, `LNReplayExtract.v`), the soundness theorems and the guard checker's correctness theorem, with all their dependencies: "Modules were successfully checked", for our build (1,170 libraries) and for the unchanged build (1,164) on Linux, and for the native macOS build (1,170, identical to Linux in every section). Every extracted OCaml module comes from a rechecked library. The Rocq4All content is the same in both: the same 750 libraries and 201,830 distinct constant names.
+- **Rocq's standalone checker accepts every module the safe checker is extracted from, in both builds and natively on macOS (section 5.5).** `rocqchk` rechecked the extraction files (`pipeline/Inputs.v`, `RecentInternExtract.v`, `LNReplayExtract.v`), the soundness theorems and the guard checker's correctness theorem, with all their dependencies: "Modules were successfully checked", for our build (1,170 libraries) and for the unchanged build (1,164) on Linux, and for the native macOS build (1,170, identical to Linux in every section). Every extracted OCaml module comes from a rechecked library. The Rocq4All content is the same in both: the same 750 libraries and 201,830 distinct constant names.
 - **The GRH case (section 5.6).**
   - The benchmark's input was reproduced byte for byte (SHA-256 `e4e38359…`).
   - The fast checker accepts it on Linux and on macOS, with the five theorems at the benchmark's positions, and rejects a false statement of `riemannHypothesis`.
@@ -389,12 +395,12 @@ Results are identical in both environments: Linux run 19 Dec 2026 1929, macOS ru
 - **In the Linux tree:** nothing needed compiling.
 - **What it means:** this is a note on build targets, not a failure.
 
-### 5.5 Level 4: Rocq's independent checker, `rocqchk`
+### 5.5 Level 4: Rocq's standalone checker, `rocqchk`
 
 **What was run** (23 Dec 2026, Linux container, build volumes mounted read-only):
 - `rocqchk -o` on the files that run the extraction of the safe checker, `MetaRocq.Pipeline.Inputs`, `RecentInternExtract` and `LNReplayExtract` (`pipeline/Makefile` lines 49 to 53 and 74 to 78), on `LNHeadReplay` and `LNReplayInstances`, which the build also requires, and on `Driver` (the safe checker's entry points), `TemplateDirectKernelEnvironment` (the main soundness theorems) and `GuardChecker.PCUICStructuralGuardCorrect` (the guard checker's correctness theorem), with everything they depend on.
 - The load paths are those `pipeline/Makefile` gives Rocq for `Driver.v` and `Inputs.v`.
-- `rocqchk` does not trust the compiler that wrote the `.vo` files. It rechecks every definition and proof with its own copy of Rocq's kernel.
+- `rocqchk` does not trust the compilation that wrote the `.vo` files: it rereads them and rechecks every definition and proof from scratch, in a separate program. **It is not an independent implementation of the kernel.** It is built from the library `coq_checklib`, "Rocq's Standalone Proof Checker", which depends on Rocq's kernel library (`checker/dune` in Rocq 9c3d5d4). Its module checking calls the kernel's own type inference, `Typeops.infer` (`checker/mod_checking.ml` lines 68 and 87). It guards against errors in the compilation process and in the `.vo` files, not against an error in the kernel's typing rules. The independent kernel in this work is nanoda, on the Lean side (section 5.7).
 - **A first run the same day** targeted only `Driver` and the two theorem modules (1,106 and 1,105 libraries, both passed). An independent check of a draft of this version found that it left out several extracted modules, for example `LeanCompactParse`. The run below covers them.
 
 | | Our build | d20242d built unchanged (5 Nov 2026 tools) |
@@ -454,7 +460,7 @@ No broken copy was accepted.
 
 #### 5.6.3 The safe checker: three obstacles
 
-Command for every run: `ulimit -s unlimited; OCAMLRUNPARAM=o=120 pipeline/checker.exe --lean --template-first FILE`. These are the options Rocq4All used on Mathlib (`tools/benchmarks/mathlib-certified-20261216`); unlike that run, ours pinned no CPU and set no time limit per declaration.
+Command for every run: `ulimit -s unlimited; OCAMLRUNPARAM=o=120 pipeline/checker.exe --lean --template-first FILE`, with Rocq4All's default settings. Rocq4All's Mathlib run (`tools/benchmarks/mathlib-certified-20261216/README.md`) used the same command and options, and also: one worker pinned to one CPU; compact matching, which is off by default (`ROCQ4ALL_COMPACT_MATCHER=1` selects the proved parser `LeanCompactParse`, `pipeline/lean_compact.ml` lines 276 and 277); the carried index and native indices, which are on by default; statistics for several hooks; and a 60-second watchdog per declaration, fed by the progress file. Ours set no CPU pinning, no compact matching and no watchdog, so it shows where the checker stops, not whether a declaration finishes within 60 seconds. Runs in their exact configuration, and with the hooks turned off one at a time, have not been made (appendix C).
 
 **Obstacle 1: translation stalls on `g₂_g₃_eq_eisenstein`.**
 - **On the full input:**
@@ -546,7 +552,7 @@ This describes Rocq4All's design as its own documents state it. It is not a crit
 - **So 210,114 − 209,639 = 3,114 − 2,639 = 475.** Both checkers check the same 204,579 declaration lines.
 - **Where these figures come from:** a read-only script on the input and on the fast checker's own record of its run ("Step 8e - count reconciliation output macOS native 23 Dec 2026 1818.txt").
 
-nanoda checks the kernel-level proofs. Like any checker, it does not show that the Lean statements mean the intended mathematics.
+nanoda checks the kernel-level proofs. Like every checker that reads this file, it trusts Lean's exporter, which wrote it, and, like any checker, it does not show that the Lean statements mean the intended mathematics.
 
 ### 5.8 Our changes did not change the checker: the check in five parts
 
@@ -671,6 +677,7 @@ On macOS, Homebrew bash, GNU make and coreutils must be installed.
 
 - **The safe checker did not complete on the GRH input.** It stopped at the obstacles of section 5.6.3. Whether its checks of `g₂_g₃_eq_eisenstein` or `discriminant_T_invariant` would ever finish is not known, and 724 of reproducer C's 65,641 items were not reached.
 - **Not identified:** the rule that rejects `fixF_eq`, and the mechanism of obstacle 1 beyond the source reading in section 5.6.3.
+- **Not run:** the safe checker in Rocq4All's exact Mathlib configuration (compact matching, CPU pinning, the 60-second watchdog), and with the replay hooks turned off one at a time (section 5.6.3).
 - **`rocqchk` compares names and verdicts, not the contents of same-named constants between the builds; for content, Parts B, D and E of section 5.8 are the evidence.
 - **Of the 52 `MetaRocq Run` commands,** the 11 in test files were not compared (section 5.8).
 - **Both safe checkers were compared on one input only** (reproducer B).

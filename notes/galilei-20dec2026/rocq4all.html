@@ -21,7 +21,7 @@ nav{font-size:.9rem;margin-bottom:2rem;color:#555}footer{margin-top:3rem;font-si
 <li>I traced the failure to ten causes, nine of them changes made elsewhere between 6 November and 12 December 2026.</li>
 <li>With 20 one-line changes and a port of four fixes from MetaRocq, it builds from clean clones on Linux and natively on macOS. A clean Linux rebuild reproduces the checker byte for byte.</li>
 <li>I then reproduced the input of Rocq4All's GRH benchmark byte for byte. The fast checker accepts it on Linux and on macOS, and refuses two copies broken on purpose. The safe checker, the one extracted from Rocq4All's proofs, did not finish: it meets three obstacles, none of them a soundness problem, and each is now reproduced by a small file.</li>
-<li>Three further checks agree: Rocq4All's commit built <em>unchanged</em> with older tools gives the same checker as ours; Rocq's independent checker rechecks every module extracted into the safe checker, in both builds and natively on macOS; and nanoda, an independent Lean kernel, accepts the same GRH input.</li>
+<li>Three further checks agree: Rocq4All's commit built <em>unchanged</em> with older tools gives the same checker as ours; Rocq's standalone checker <code>rocqchk</code> rechecks every module extracted into the safe checker from the compiled files, in both builds and natively on macOS; and nanoda, an independent Lean kernel, accepts the same GRH input.</li>
 </ul>
 <h2>What Rocq4All is</h2>
 <ul>
@@ -170,7 +170,7 @@ nav{font-size:.9rem;margin-bottom:2rem;color:#555}footer{margin-top:3rem;font-si
 </ol>
 None of these is a soundness problem: a stall or the rejection of a correct proof limits what the checker can accept, and nothing was wrongly accepted. Each is reproduced by a file of about 0.5 GB that shows it in 2 to 20 minutes instead of hours.</li>
 <li><strong>What the safe checker consists of,</strong> in Rocq4All's own terms: the code extracted from the proofs; hand-written OCaml modules, among them replay hooks that are pass-through definitions in Rocq and tables of earlier answers in OCaml, each with its trusted assumption stated; two small tools that rewrite the extracted code before compiling; and Rocq's standard extraction, which the README counts in the trusted code base. This describes their design; it is not a criticism.</li>
-<li><strong>An independent Lean kernel.</strong> nanoda, written in Rust and sharing no code with Lean or Rocq4All, accepts the same input on Linux and on macOS, with only Lean's three standard axioms. It counts 209,639 entries where the fast checker counts 210,114; the difference is accounted for exactly by how each counts constructors and repeated checks of the same declaration.</li>
+<li><strong>An independent Lean kernel.</strong> nanoda, written in Rust and sharing no code with Lean or Rocq4All, accepts the same input on Linux and on macOS, with only Lean's three standard axioms. Like every checker that reads this file, it trusts Lean's exporter, which wrote it. It counts 209,639 entries where the fast checker counts 210,114; the difference is accounted for exactly by how each counts constructors and repeated checks of the same declaration.</li>
 </ul>
 <h2>Two findings for the authors</h2>
 <ul>
